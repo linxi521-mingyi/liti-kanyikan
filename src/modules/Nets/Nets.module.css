@@ -1,0 +1,32 @@
+.thumbs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  max-height: 280px;
+  overflow: auto;
+}
+
+.thumb {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 6px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+}
+
+.thumbActive {
+  border-color: var(--brand);
+  background: color-mix(in srgb, var(--brand-mid) 14%, white);
+  color: var(--brand);
+  font-weight: 700;
+}
+
+.thumbSvg {
+  width: 100%;
+  height: 44px;
+}

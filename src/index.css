@@ -1,0 +1,21 @@
+::selection {
+  background: color-mix(in srgb, var(--accent-soft) 55%, white);
+  color: var(--ink);
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 55%, white);
+  outline-offset: 2px;
+}
+
+/* smoother page feel */
+html {
+  scroll-behavior: smooth;
+}
+
+/* canvas default */
+canvas {
+  outline: none;
+}

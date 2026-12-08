@@ -1,0 +1,12 @@
+.shapeBadge {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-h);
+  padding: var(--control-pad);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--accent) 16%, white);
+  border: 1.5px solid var(--accent);
+  color: var(--accent);
+  font-weight: 800;
+  font-size: 1.15rem;
+}

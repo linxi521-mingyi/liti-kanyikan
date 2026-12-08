@@ -1,0 +1,64 @@
+.wrap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.svg {
+  width: 100%;
+  height: 100%;
+  opacity: 0.42;
+}
+
+.dense .svg {
+  opacity: 0.55;
+}
+
+.floatA,
+.floatB,
+.floatC,
+.floatD,
+.floatE {
+  transform-origin: center;
+  animation: drift 14s ease-in-out infinite;
+}
+
+.floatB {
+  animation-duration: 18s;
+  animation-delay: -3s;
+}
+
+.floatC {
+  animation-duration: 16s;
+  animation-delay: -6s;
+}
+
+.floatD {
+  animation-duration: 12s;
+  animation-delay: -2s;
+}
+
+.floatE {
+  animation-duration: 20s;
+  animation-delay: -8s;
+}
+
+@keyframes drift {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+html.projection .floatA,
+html.projection .floatB,
+html.projection .floatC,
+html.projection .floatD,
+html.projection .floatE {
+  animation: none;
+}

@@ -1,0 +1,175 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 340px) 1fr;
+  gap: 16px;
+  padding: 16px 20px 24px;
+  min-height: calc(100vh - 76px);
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.card {
+  background:
+    linear-gradient(165deg, rgba(255, 255, 255, 0.96), rgba(244, 250, 248, 0.92));
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  box-shadow: var(--shadow-soft);
+  backdrop-filter: blur(8px);
+}
+
+.card h2 {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  letter-spacing: 0.03em;
+  color: var(--brand);
+}
+
+.card p {
+  margin: 0 0 12px;
+  color: var(--ink-soft);
+  font-size: 0.95em;
+}
+
+.stageWrap {
+  position: relative;
+  min-height: 520px;
+  height: calc(100vh - 110px);
+  border-radius: 28px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--brand) 16%, white);
+  background: var(--stage-bg);
+  box-shadow:
+    var(--shadow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.stageWrap::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.18), transparent 18%),
+    radial-gradient(ellipse at 90% 10%, rgba(239, 193, 90, 0.12), transparent 40%);
+  border-radius: inherit;
+}
+
+.stageBadge {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, white 82%, transparent);
+  border: 1px solid var(--line);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--brand);
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn {
+  min-height: calc(var(--control-h) - 6px);
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--line);
+  background: var(--surface-strong);
+  color: var(--ink);
+  font-weight: 600;
+  transition: background 0.15s, border-color 0.15s, transform 0.15s;
+}
+
+.btn:hover {
+  border-color: color-mix(in srgb, var(--brand-mid) 40%, white);
+  transform: translateY(-1px);
+}
+
+.btnPrimary {
+  background: linear-gradient(135deg, var(--brand), var(--brand-mid));
+  border-color: transparent;
+  color: #fff;
+}
+
+.btnActive {
+  background: var(--brand-mid);
+  border-color: var(--brand-mid);
+  color: #fff;
+}
+
+.btnAccent {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.label {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: var(--ink);
+}
+
+.slider {
+  width: 100%;
+  accent-color: var(--brand-mid);
+}
+
+.select {
+  width: 100%;
+  min-height: var(--control-h);
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--line);
+  background: var(--surface-strong);
+}
+
+.hint {
+  font-size: 0.88em;
+  color: var(--ink-soft);
+  background:
+    linear-gradient(120deg, color-mix(in srgb, var(--accent-soft) 28%, white), color-mix(in srgb, var(--accent) 8%, white));
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--accent-soft) 40%, transparent);
+}
+
+.stat {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--line);
+}
+
+.stat:last-child {
+  border-bottom: none;
+}
+
+@media (max-width: 960px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .stageWrap {
+    min-height: 420px;
+    height: 56vh;
+  }
+}

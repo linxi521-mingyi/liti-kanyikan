@@ -1,0 +1,83 @@
+:root {
+  --bg: #e6f0ee;
+  --bg-deep: #cfe0dd;
+  --surface: #f4faf8;
+  --surface-strong: #ffffff;
+  --ink: #0a2a31;
+  --ink-soft: #3a5f66;
+  --brand: #0a3a46;
+  --brand-mid: #176878;
+  --accent: #e07035;
+  --accent-soft: #efc15a;
+  --front: #e85d4c;
+  --top: #2faf6e;
+  --line: rgba(10, 58, 70, 0.14);
+  --shadow: 0 20px 48px rgba(10, 42, 49, 0.12);
+  --shadow-soft: 0 8px 24px rgba(10, 42, 49, 0.08);
+  --radius: 22px;
+  --radius-sm: 14px;
+  --font-display: "Noto Serif SC", "Songti SC", serif;
+  --font-body: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --control-h: 48px;
+  --control-pad: 14px 20px;
+  --font-size-ui: 16px;
+  --font-size-title: clamp(2.6rem, 5.5vw, 4.6rem);
+  --line-weight: 1.5;
+  --stage-bg: radial-gradient(ellipse at 30% 20%, #f7fcfb 0%, #d9ece9 46%, #bfd9d5 100%);
+  --glow-amber: rgba(239, 193, 90, 0.35);
+  --glow-teal: rgba(23, 104, 120, 0.22);
+}
+
+html.projection {
+  --bg: #f2f6f5;
+  --bg-deep: #e4ecea;
+  --surface: #ffffff;
+  --ink: #05161a;
+  --ink-soft: #1c3d44;
+  --brand: #052b34;
+  --brand-mid: #0e5260;
+  --accent: #c85a20;
+  --line: rgba(5, 22, 26, 0.22);
+  --control-h: 56px;
+  --control-pad: 16px 24px;
+  --font-size-ui: 18px;
+  --line-weight: 2.4;
+  --shadow: 0 10px 24px rgba(5, 22, 26, 0.1);
+  --glow-amber: transparent;
+  --glow-teal: transparent;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  font-family: var(--font-body);
+  color: var(--ink);
+  background: var(--bg);
+  font-size: var(--font-size-ui);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}

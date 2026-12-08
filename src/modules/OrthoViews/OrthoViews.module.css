@@ -1,0 +1,34 @@
+.silGrid {
+  display: grid;
+  gap: 10px;
+}
+
+.silCard {
+  display: grid;
+  grid-template-columns: auto 68px 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  background:
+    linear-gradient(120deg, color-mix(in srgb, var(--bg) 55%, white), white);
+  border: 1px solid var(--line);
+}
+
+.silCard strong {
+  font-size: 0.9rem;
+  min-width: 3.5em;
+  color: var(--brand);
+}
+
+.silCard em {
+  font-style: normal;
+  color: var(--ink-soft);
+  font-size: 0.9em;
+}
+
+.silSvg {
+  width: 60px;
+  height: 60px;
+  filter: drop-shadow(0 4px 8px rgba(10, 58, 70, 0.12));
+}
