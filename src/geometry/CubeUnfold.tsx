@@ -1,177 +1,227 @@
-import { useMemo } from "react";
-import { Html } from "@react-three/drei";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { FACE_COLORS, FACE_LABELS, type CubeNet } from "./cubeNets";
+import { type CubeNet, type NetFace } from "./cubeNets";
 
 const SIZE = 1;
-const FACE_GEO = new THREE.PlaneGeometry(SIZE * 0.96, SIZE * 0.96);
-const FACE_EDGE = new THREE.EdgesGeometry(FACE_GEO);
+const HALF = SIZE / 2;
+/** 参考站风格：统一浅蓝半透明 */
+const FACE_COLOR = "#8ec8d6";
+const EDGE_CUT = "#0a3a46";
+const EDGE_CREASE = "#2a7a8a";
 
-/** 正方体各面在「折好」时的位姿（plane 默认朝 +Z） */
-const CUBE_POSE: Record<number, { pos: [number, number, number]; rot: [number, number, number] }> = {
-  0: { pos: [0, 0, SIZE / 2], rot: [0, 0, 0] }, // 前
-  1: { pos: [0, 0, -SIZE / 2], rot: [0, Math.PI, 0] }, // 后
-  2: { pos: [-SIZE / 2, 0, 0], rot: [0, -Math.PI / 2, 0] }, // 左
-  3: { pos: [SIZE / 2, 0, 0], rot: [0, Math.PI / 2, 0] }, // 右
-  4: { pos: [0, SIZE / 2, 0], rot: [-Math.PI / 2, 0, 0] }, // 上
-  5: { pos: [0, -SIZE / 2, 0], rot: [Math.PI / 2, 0, 0] }, // 下
-};
+type Hinge = NonNullable<NetFace["hinge"]>;
 
-function netFlatPose(net: CubeNet, faceId: number) {
-  const face = net.faces.find((f) => f.id === faceId)!;
-  const cols = net.faces.map((f) => f.col);
-  const rows = net.faces.map((f) => f.row);
-  const cx = (Math.min(...cols) + Math.max(...cols)) / 2;
-  const cz = (Math.min(...rows) + Math.max(...rows)) / 2;
-  return {
-    pos: [(face.col - cx) * SIZE, 0.02, (face.row - cz) * SIZE] as [number, number, number],
-    // 摊平到地面（XZ），文字朝上
-    rot: [-Math.PI / 2, 0, 0] as [number, number, number],
-  };
+function hingePivot(hinge: Hinge): [number, number, number] {
+  switch (hinge) {
+    case "x+":
+      return [0, -HALF, 0];
+    case "x-":
+      return [0, HALF, 0];
+    case "z+":
+      return [HALF, 0, 0];
+    case "z-":
+      return [-HALF, 0, 0];
+  }
 }
 
-function lerpPose(
-  a: { pos: [number, number, number]; rot: [number, number, number] },
-  b: { pos: [number, number, number]; rot: [number, number, number] },
-  t: number,
-) {
-  const qa = new THREE.Quaternion().setFromEuler(new THREE.Euler(...a.rot));
-  const qb = new THREE.Quaternion().setFromEuler(new THREE.Euler(...b.rot));
-  const q = qa.clone().slerp(qb, t);
-  const e = new THREE.Euler().setFromQuaternion(q);
-  return {
-    pos: [
-      THREE.MathUtils.lerp(a.pos[0], b.pos[0], t),
-      THREE.MathUtils.lerp(a.pos[1], b.pos[1], t),
-      THREE.MathUtils.lerp(a.pos[2], b.pos[2], t),
-    ] as [number, number, number],
-    rot: [e.x, e.y, e.z] as [number, number, number],
-  };
+function closedAngle(hinge: Hinge): number {
+  const a = -Math.PI / 2;
+  switch (hinge) {
+    case "x+":
+      return a;
+    case "x-":
+      return -a;
+    case "z+":
+      return -a;
+    case "z-":
+      return a;
+  }
 }
 
-/** 形象的正方体展开：每面带汉字，从盒子翻到平面 */
-export function CubeUnfold({ net, progress, scale = 1 }: { net: CubeNet; progress: number; scale?: number }) {
-  const t = THREE.MathUtils.clamp(progress, 0, 1);
-  // 前半段先「松动」，后半段摊平，观感更像拆纸盒
-  const ease = t * t * (3 - 2 * t);
+function applyHingeRotation(g: THREE.Group, hinge: Hinge, angle: number) {
+  g.rotation.set(0, 0, 0);
+  if (hinge === "x+" || hinge === "x-") g.rotation.x = angle;
+  else g.rotation.z = angle;
+}
 
-  const faces = useMemo(() => net.faces.map((f) => f.id), [net]);
+function creaseEdges(face: NetFace, children: NetFace[]): Set<"t" | "b" | "l" | "r"> {
+  const set = new Set<"t" | "b" | "l" | "r">();
+  // 与父面相连的边（子面一侧）
+  if (face.hinge === "x+") set.add("t");
+  if (face.hinge === "x-") set.add("b");
+  if (face.hinge === "z+") set.add("l");
+  if (face.hinge === "z-") set.add("r");
+  // 与子面相连的边（父面一侧）
+  for (const c of children) {
+    if (c.hinge === "x+") set.add("b");
+    if (c.hinge === "x-") set.add("t");
+    if (c.hinge === "z+") set.add("r");
+    if (c.hinge === "z-") set.add("l");
+  }
+  return set;
+}
+
+function edgePoints(edge: "t" | "b" | "l" | "r"): Float32Array {
+  const s = HALF * 0.985;
+  switch (edge) {
+    case "t":
+      return new Float32Array([-s, s, 0.012, s, s, 0.012]);
+    case "b":
+      return new Float32Array([-s, -s, 0.012, s, -s, 0.012]);
+    case "l":
+      return new Float32Array([-s, -s, 0.012, -s, s, 0.012]);
+    case "r":
+      return new Float32Array([s, -s, 0.012, s, s, 0.012]);
+  }
+}
+
+function makeLineGeo(edges: ("t" | "b" | "l" | "r")[]) {
+  const positions: number[] = [];
+  for (const e of edges) positions.push(...edgePoints(e));
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  return g;
+}
+
+function DashedCreases({ edges }: { edges: ("t" | "b" | "l" | "r")[] }) {
+  const ref = useRef<THREE.LineSegments>(null);
+  const geo = useMemo(() => makeLineGeo(edges), [edges]);
+
+  useEffect(() => {
+    ref.current?.computeLineDistances();
+  }, [geo]);
+
+  if (edges.length === 0) return null;
+  return (
+    <lineSegments ref={ref} geometry={geo}>
+      <lineDashedMaterial color={EDGE_CREASE} dashSize={0.07} gapSize={0.05} scale={1} />
+    </lineSegments>
+  );
+}
+
+function FacePlate({ face, childrenFaces }: { face: NetFace; childrenFaces: NetFace[] }) {
+  const creases = useMemo(() => creaseEdges(face, childrenFaces), [face, childrenFaces]);
+  const creaseList = useMemo(() => [...creases], [creases]);
+  const cuts = useMemo(
+    () => (["t", "b", "l", "r"] as const).filter((e) => !creases.has(e)),
+    [creases],
+  );
+  const cutGeo = useMemo(() => makeLineGeo([...cuts]), [cuts]);
 
   return (
-    <group scale={scale} position={[0, 0.2, 0]}>
-      {faces.map((id) => {
-        const start = CUBE_POSE[id];
-        const end = netFlatPose(net, id);
-        const pose = lerpPose(start, end, ease);
-        return (
-          <group key={id} position={pose.pos} rotation={pose.rot}>
-            <mesh geometry={FACE_GEO}>
-              <meshStandardMaterial
-                color={FACE_COLORS[id]}
-                side={THREE.DoubleSide}
-                roughness={0.4}
-                metalness={0.05}
-              />
-            </mesh>
-            <lineSegments geometry={FACE_EDGE}>
-              <lineBasicMaterial color="#0a2a31" />
-            </lineSegments>
-            <Html center distanceFactor={8} style={{ pointerEvents: "none" }} zIndexRange={[30, 0]}>
-              <div
-                style={{
-                  minWidth: 28,
-                  height: 28,
-                  borderRadius: 8,
-                  display: "grid",
-                  placeItems: "center",
-                  background: "rgba(255,255,255,0.92)",
-                  border: "1.5px solid #0a3a46",
-                  color: "#0a3a46",
-                  fontWeight: 800,
-                  fontSize: 14,
-                  fontFamily: '"Noto Serif SC","Songti SC",serif',
-                  boxShadow: "0 2px 8px rgba(10,42,49,0.15)",
-                }}
-              >
-                {FACE_LABELS[id]}
-              </div>
-            </Html>
-          </group>
-        );
-      })}
+    <group>
+      <mesh>
+        <planeGeometry args={[SIZE * 0.98, SIZE * 0.98]} />
+        <meshStandardMaterial
+          color={FACE_COLOR}
+          side={THREE.DoubleSide}
+          transparent
+          opacity={0.78}
+          roughness={0.5}
+          metalness={0.02}
+        />
+      </mesh>
+      {cuts.length > 0 && (
+        <lineSegments geometry={cutGeo}>
+          <lineBasicMaterial color={EDGE_CUT} />
+        </lineSegments>
+      )}
+      <DashedCreases edges={creaseList} />
     </group>
   );
 }
 
-/** 右侧大号展开图预览（平面示意） */
-export function NetBoardPreview({
-  net,
-  progress,
-}: {
-  net: CubeNet;
-  progress: number;
-}) {
-  const cols = net.faces.map((f) => f.col);
-  const rows = net.faces.map((f) => f.row);
-  const minC = Math.min(...cols);
-  const maxC = Math.max(...cols);
-  const minR = Math.min(...rows);
-  const maxR = Math.max(...rows);
-  const cell = 36;
-  const pad = 10;
-  const w = (maxC - minC + 1) * cell + pad * 2;
-  const h = (maxR - minR + 1) * cell + pad * 2;
-  const t = progress;
+/**
+ * 正方体展开：沿棱剪开、绕铰链翻平（边长全程不变）。
+ * progress 0 = 立体，1 = 完全摊平；虚线=折痕，实线=剪开边。
+ */
+export function CubeUnfold({ net, progress, scale = 1 }: { net: CubeNet; progress: number; scale?: number }) {
+  const t = THREE.MathUtils.clamp(progress, 0, 1);
+  const ease = t * t * (3 - 2 * t);
+  const easeRef = useRef(ease);
+  easeRef.current = ease;
+
+  const byId = useMemo(() => new Map(net.faces.map((f) => [f.id, f])), [net]);
+  const childrenOf = useMemo(() => {
+    const m = new Map<number, NetFace[]>();
+    for (const f of net.faces) {
+      if (f.parent == null) continue;
+      const list = m.get(f.parent) ?? [];
+      list.push(f);
+      m.set(f.parent, list);
+    }
+    return m;
+  }, [net]);
+
+  const hingeRefs = useRef<Record<number, THREE.Group | null>>({});
+  const rootRef = useRef<THREE.Group>(null);
+
+  const rootFace = net.faces.find((f) => f.parent === null)!;
+  const centerShift = useMemo(() => {
+    const cols = net.faces.map((f) => f.col);
+    const rows = net.faces.map((f) => f.row);
+    const cx = (Math.min(...cols) + Math.max(...cols)) / 2;
+    const cy = (Math.min(...rows) + Math.max(...rows)) / 2;
+    return {
+      x: -(cx - rootFace.col) * SIZE,
+      y: -(cy - rootFace.row) * SIZE,
+    };
+  }, [net, rootFace.col, rootFace.row]);
+
+  useFrame(() => {
+    const e = easeRef.current;
+    for (const face of net.faces) {
+      if (!face.hinge) continue;
+      const g = hingeRefs.current[face.id];
+      if (!g) continue;
+      applyHingeRotation(g, face.hinge, closedAngle(face.hinge) * (1 - e));
+    }
+    if (rootRef.current) {
+      // 立着的「盒面」→ 躺平到桌面，便于俯视展开图
+      rootRef.current.rotation.x = (-Math.PI / 2) * e;
+      rootRef.current.position.x = centerShift.x * e;
+      rootRef.current.position.y = centerShift.y * e;
+      rootRef.current.position.z = 0;
+    }
+  });
+
+  function renderFace(id: number, isRoot = false): ReactNode {
+    const face = byId.get(id)!;
+    const kids = childrenOf.get(id) ?? [];
+
+    if (isRoot) {
+      return (
+        <group key={id} ref={rootRef}>
+          <FacePlate face={face} childrenFaces={kids} />
+          {kids.map((k) => renderFace(k.id))}
+        </group>
+      );
+    }
+
+    const hinge = face.hinge!;
+    const pivot = hingePivot(hinge);
+    const plate = hingePivot(hinge);
+
+    return (
+      <group key={id} position={pivot}>
+        <group
+          ref={(el) => {
+            hingeRefs.current[id] = el;
+          }}
+        >
+          <group position={plate}>
+            <FacePlate face={face} childrenFaces={kids} />
+            {kids.map((k) => renderFace(k.id))}
+          </group>
+        </group>
+      </group>
+    );
+  }
 
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} width="100%" style={{ display: "block", maxHeight: 160 }}>
-      {net.faces.map((f) => {
-        const x = pad + (f.col - minC) * cell;
-        const y = pad + (f.row - minR) * cell;
-        // 未展开时缩在中间，展开后各就各位
-        const midX = pad + ((maxC - minC) / 2) * cell;
-        const midY = pad + ((maxR - minR) / 2) * cell;
-        const px = midX * (1 - t) + x * t;
-        const py = midY * (1 - t) + y * t;
-        const s = 0.35 + 0.65 * t;
-        const ox = px + (cell - 1) * (1 - s) * 0.5;
-        const oy = py + (cell - 1) * (1 - s) * 0.5;
-        const sz = (cell - 2) * s;
-        return (
-          <g key={f.id}>
-            <rect
-              x={ox}
-              y={oy}
-              width={sz}
-              height={sz}
-              rx={4}
-              fill={FACE_COLORS[f.id]}
-              stroke="#0a3a46"
-              strokeWidth={1.2}
-              opacity={0.55 + 0.45 * t}
-            />
-            <text
-              x={ox + sz / 2}
-              y={oy + sz / 2 + 5}
-              textAnchor="middle"
-              fontSize={12}
-              fontWeight={700}
-              fill="#fff"
-              style={{ fontFamily: "Noto Serif SC, Songti SC, serif" }}
-            >
-              {FACE_LABELS[f.id]}
-            </text>
-          </g>
-        );
-      })}
-    </svg>
+    <group scale={scale} position={[0, 0.5 * (1 - ease * 0.35), 0]}>
+      {renderFace(rootFace.id, true)}
+    </group>
   );
-}
-
-export function unfoldStepTip(progress: number): string {
-  if (progress < 0.05) return "① 现在是完整的正方体纸盒——六个面还贴在一起。";
-  if (progress < 0.35) return "② 沿着棱慢慢剪开，侧面开始往外翻。";
-  if (progress < 0.7) return "③ 各面继续摊平，注意哪几个面连在一起。";
-  if (progress < 0.98) return "④ 快摊平了：这就是展开图，表面积就是这些小正方形面积之和。";
-  return "⑤ 完全展开！可以对照右边缩略图，认一认「前、后、左、右、上、下」。";
 }

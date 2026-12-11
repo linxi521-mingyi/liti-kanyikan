@@ -224,89 +224,90 @@
   font-size: 0.8rem;
 }
 
-.netPreview {
-  margin: 8px 0 6px;
-  padding: 10px;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  background: linear-gradient(165deg, #fff, color-mix(in srgb, var(--bg) 40%, white));
+.unfoldBody {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
 }
 
-.legend {
+.netHeader {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px 8px;
-  margin-top: 8px;
-  justify-content: center;
-}
-
-.legendItem {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.75rem;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.9rem;
   font-weight: 700;
-  color: var(--brand);
-}
-
-.legendItem i {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-  display: inline-block;
-  border: 1px solid rgba(10, 58, 70, 0.25);
-}
-
-.stepTip {
-  margin: 8px 0;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: linear-gradient(120deg, color-mix(in srgb, var(--accent-soft) 30%, white), #fff);
-  border: 1px solid color-mix(in srgb, var(--accent-soft) 45%, transparent);
   color: var(--ink);
+}
+
+.netCount {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.unfoldHint {
+  margin: 0;
   font-size: 0.86rem;
   line-height: 1.45;
-  font-weight: 600;
-}
-
-.thumbTitle {
-  margin: 8px 0 6px;
-  font-size: 0.82rem;
-  font-weight: 700;
   color: var(--ink-soft);
 }
 
 .thumbs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 6px;
-  max-height: 168px;
-  overflow: auto;
 }
 
 .thumb {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
+  display: grid;
+  place-items: center;
   padding: 6px 4px;
+  min-height: 44px;
   border-radius: 10px;
   border: 1.5px solid var(--line);
   background: #fff;
-  font-size: 0.7rem;
-  color: var(--ink-soft);
+}
+
+.thumb:hover {
+  border-color: color-mix(in srgb, var(--brand-mid) 55%, var(--line));
 }
 
 .thumbActive {
-  border-color: var(--brand);
-  background: color-mix(in srgb, var(--brand-mid) 12%, white);
-  color: var(--brand);
-  font-weight: 700;
+  border-color: var(--brand-mid);
+  background: color-mix(in srgb, var(--brand-mid) 10%, white);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--brand-mid) 35%, transparent);
 }
 
 .thumb svg {
   width: 100%;
-  height: 42px;
+  height: 34px;
+}
+
+.progressRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.progressRow strong {
+  font-variant-numeric: tabular-nums;
+  color: var(--brand);
+}
+
+.foldRange {
+  width: 100%;
+  accent-color: var(--brand-mid);
+  margin: -2px 0 0;
+}
+
+.unfoldActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
 
 .row {
