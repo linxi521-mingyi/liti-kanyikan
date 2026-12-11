@@ -5,8 +5,13 @@ import { Html } from "@react-three/drei";
 import { Stage3D } from "../../components/Stage3D/Stage3D";
 import { SolidIcon } from "../../components/decor/SolidIcons";
 import { SolidMesh, silhouetteHint, createSolidGeometry } from "../../geometry/solids";
-import { CUBE_NETS, FACE_COLORS, type CubeNet } from "../../geometry/cubeNets";
+import { CUBE_NETS, FACE_COLORS, FACE_LABELS, type CubeNet } from "../../geometry/cubeNets";
 import { TEACHING_TIPS, sizeLabel } from "../../geometry/tips";
+import {
+  CubeUnfold,
+  NetBoardPreview,
+  unfoldStepTip,
+} from "../../geometry/CubeUnfold";
 import {
   buildSectionGeometries,
   computeSectionPolygon,
@@ -254,7 +259,22 @@ export function GeometryLab() {
             <>
               {kind === "cube" && (
                 <>
-                  <p>共 11 种不重叠展开。点选一种后拖进度或播放。</p>
+                  <p>
+                    把纸盒<strong>沿棱剪开摊平</strong>。先点一种形状，再点「慢慢摊开」看六个面怎么翻下来。
+                  </p>
+                  <div className={styles.netPreview}>
+                    <NetBoardPreview net={net} progress={fold} />
+                    <div className={styles.legend}>
+                      {FACE_LABELS.map((lab, i) => (
+                        <span key={lab} className={styles.legendItem}>
+                          <i style={{ background: FACE_COLORS[i] }} />
+                          {lab}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <p className={styles.stepTip}>{unfoldStepTip(fold)}</p>
+                  <p className={styles.thumbTitle}>选择展开形状（共 11 种）</p>
                   <div className={styles.thumbs}>
                     {CUBE_NETS.map((n) => (
                       <button
@@ -266,9 +286,10 @@ export function GeometryLab() {
                           setFold(0);
                           setPlaying(false);
                         }}
+                        title={n.name}
                       >
                         <NetThumb net={n} />
-                        {n.category}
+                        <span>{n.category}</span>
                       </button>
                     ))}
                   </div>
@@ -276,14 +297,17 @@ export function GeometryLab() {
               )}
               {kind !== "cube" && (
                 <p>
-                  {kind === "cylinder" && "侧面摊成长方形，再加两个圆底面。"}
-                  {kind === "cone" && "侧面摊成扇形，再加一个圆底面。"}
+                  {kind === "cylinder" && "侧面摊开像一张长方形纸，上下再贴两个圆。"}
+                  {kind === "cone" && "侧面摊开像一把扇子，再贴上底面圆。"}
                   {(kind === "cuboid" || kind === "triPrism" || kind === "triPyramid") &&
-                    "沿棱剪开摊平，观察各面如何连接。"}
+                    "想象把纸模型沿棱剪开，慢慢摊到桌面上。"}
                 </p>
               )}
               <div className={styles.sliderRow} style={{ marginTop: 8 }}>
-                <label htmlFor="fold">展开进度 {Math.round(fold * 100)}%</label>
+                <label htmlFor="fold">
+                  {fold < 0.05 ? "纸盒（立体）" : fold > 0.95 ? "摊平（展开图）" : "正在摊开…"}{" "}
+                  {Math.round(fold * 100)}%
+                </label>
                 <input
                   id="fold"
                   type="range"
@@ -305,7 +329,7 @@ export function GeometryLab() {
                     setPlaying(true);
                   }}
                 >
-                  {playing ? "展开中…" : "播放展开"}
+                  {playing ? "正在摊开…" : "慢慢摊开"}
                 </button>
                 <button
                   type="button"
@@ -315,7 +339,17 @@ export function GeometryLab() {
                     setFold(0);
                   }}
                 >
-                  折回立体
+                  折回纸盒
+                </button>
+                <button
+                  type="button"
+                  className={styles.btn}
+                  onClick={() => {
+                    setPlaying(false);
+                    setFold(1);
+                  }}
+                >
+                  直接摊平
                 </button>
               </div>
             </>
@@ -436,27 +470,46 @@ function sectionHint(kind: SolidKind, pitch: number): string {
 }
 
 function NetThumb({ net }: { net: CubeNet }) {
-  const maxC = Math.max(...net.faces.map((f) => f.col));
-  const maxR = Math.max(...net.faces.map((f) => f.row));
-  const cell = 9;
+  const cols = net.faces.map((f) => f.col);
+  const rows = net.faces.map((f) => f.row);
+  const minC = Math.min(...cols);
+  const minR = Math.min(...rows);
+  const maxC = Math.max(...cols);
+  const maxR = Math.max(...rows);
+  const cell = 12;
   const pad = 2;
-  const w = (maxC + 1) * cell + pad * 2;
-  const h = (maxR + 1) * cell + pad * 2;
+  const w = (maxC - minC + 1) * cell + pad * 2;
+  const h = (maxR - minR + 1) * cell + pad * 2;
   return (
     <svg viewBox={`0 0 ${w} ${h}`}>
-      {net.faces.map((f) => (
-        <rect
-          key={f.id}
-          x={pad + f.col * cell}
-          y={pad + f.row * cell}
-          width={cell - 1}
-          height={cell - 1}
-          rx={1}
-          fill={FACE_COLORS[f.id]}
-          stroke="#0b3d4a"
-          strokeWidth={0.5}
-        />
-      ))}
+      {net.faces.map((f) => {
+        const x = pad + (f.col - minC) * cell;
+        const y = pad + (f.row - minR) * cell;
+        return (
+          <g key={f.id}>
+            <rect
+              x={x}
+              y={y}
+              width={cell - 1.5}
+              height={cell - 1.5}
+              rx={2}
+              fill={FACE_COLORS[f.id]}
+              stroke="#0b3d4a"
+              strokeWidth={0.7}
+            />
+            <text
+              x={x + (cell - 1.5) / 2}
+              y={y + (cell - 1.5) / 2 + 3}
+              textAnchor="middle"
+              fontSize={6.5}
+              fontWeight={700}
+              fill="#fff"
+            >
+              {FACE_LABELS[f.id]}
+            </text>
+          </g>
+        );
+      })}
     </svg>
   );
 }
@@ -474,45 +527,42 @@ function UnfoldPreview({
 }) {
   const t = fold;
   if (kind === "cube") {
-    return (
-      <group scale={scale}>
-        {net.faces.map((f) => {
-          const x = (f.col - 1.5) * 1.05 * t;
-          const z = (f.row - 1) * 1.05 * t;
-          const y = (1 - t) * 0.02;
-          return (
-            <mesh
-              key={f.id}
-              position={[x, y + (1 - t) * (f.id === 4 ? 1 : f.id === 5 ? -1 : 0), z]}
-              rotation={[-Math.PI / 2 * t, 0, 0]}
-            >
-              <planeGeometry args={[1, 1]} />
-              <meshStandardMaterial color={FACE_COLORS[f.id]} side={THREE.DoubleSide} />
-            </mesh>
-          );
-        })}
-        {t < 0.35 && (
-          <group scale={1 - t * 0.5}>
-            <SolidMesh kind="cube" mode="ghost" />
-          </group>
-        )}
-      </group>
-    );
+    return <CubeUnfold net={net} progress={t} scale={scale} />;
   }
 
   // 其它体：半透明原体 + 摊平示意面
   return (
     <group scale={scale}>
-      <SolidMesh kind={kind} mode="ghost" />
-      <mesh rotation={[-Math.PI / 2 * t, 0, 0]} position={[0, 0.02, 1.2 * t]}>
+      <group scale={1 - t * 0.35} position={[0, 0.15 * (1 - t), 0]}>
+        <SolidMesh kind={kind} mode={t > 0.55 ? "ghost" : "solid"} />
+      </group>
+      <mesh rotation={[-Math.PI / 2 * t, 0, 0]} position={[0, 0.02, 1.15 * t]}>
         <planeGeometry args={[kind === "cylinder" ? 3.2 : 2.6, kind === "cone" ? 2.2 : 1.8]} />
         <meshStandardMaterial
           color="#1a6b7a"
           transparent
-          opacity={0.2 + 0.7 * t}
+          opacity={0.15 + 0.75 * t}
           side={THREE.DoubleSide}
         />
       </mesh>
+      {t > 0.2 && (
+        <Html position={[0, 0.15, 1.4 * t]} center distanceFactor={10} style={{ pointerEvents: "none" }}>
+          <div
+            style={{
+              background: "rgba(255,255,255,0.92)",
+              border: "1px solid #0a3a46",
+              borderRadius: 8,
+              padding: "4px 10px",
+              fontWeight: 700,
+              fontSize: 13,
+              color: "#0a3a46",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {kind === "cylinder" ? "侧面 → 长方形" : kind === "cone" ? "侧面 → 扇形" : "表面摊平"}
+          </div>
+        </Html>
+      )}
     </group>
   );
 }
