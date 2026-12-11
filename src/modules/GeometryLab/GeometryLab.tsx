@@ -5,9 +5,9 @@ import { Html } from "@react-three/drei";
 import { Stage3D } from "../../components/Stage3D/Stage3D";
 import { SolidIcon } from "../../components/decor/SolidIcons";
 import { SolidMesh, silhouetteHint, createSolidGeometry } from "../../geometry/solids";
-import { CUBE_NETS, type CubeNet } from "../../geometry/cubeNets";
 import { TEACHING_TIPS, sizeLabel } from "../../geometry/tips";
 import { CubeUnfold } from "../../geometry/CubeUnfold";
+import { getCubeNetSpecs, netThumbPolys, type CubeNetSpec } from "../../geometry/polyUnfold";
 import {
   buildSectionGeometries,
   computeSectionPolygon,
@@ -35,7 +35,8 @@ export function GeometryLab() {
   const [el, setEl] = useState(35);
 
   const [unfoldOn, setUnfoldOn] = useState(false);
-  const [netId, setNetId] = useState(CUBE_NETS[0].id);
+  const cubeNets = useMemo(() => getCubeNetSpecs(), []);
+  const [netId, setNetId] = useState(() => getCubeNetSpecs()[0]?.id ?? "net-0");
   const [fold, setFold] = useState(0);
   const [playing, setPlaying] = useState(false);
 
@@ -47,7 +48,7 @@ export function GeometryLab() {
   const [showCap, setShowCap] = useState(true);
 
   const scale = size / 4;
-  const net = CUBE_NETS.find((n) => n.id === netId) ?? CUBE_NETS[0];
+  const net = cubeNets.find((n) => n.id === netId) ?? cubeNets[0];
   const tips = TEACHING_TIPS[kind];
   const tip = tips[Math.min(1, tips.length - 1)];
 
@@ -288,10 +289,10 @@ export function GeometryLab() {
                     <>
                       <div className={styles.netHeader}>
                         <span>展开方式</span>
-                        <span className={styles.netCount}>共 {CUBE_NETS.length} 种</span>
+                        <span className={styles.netCount}>共 {cubeNets.length} 种</span>
                       </div>
                       <div className={styles.thumbs}>
-                        {CUBE_NETS.map((n) => (
+                        {cubeNets.map((n) => (
                           <button
                             key={n.id}
                             type="button"
@@ -304,7 +305,7 @@ export function GeometryLab() {
                             title={n.name}
                             aria-label={n.name}
                           >
-                            <NetThumb net={n} />
+                            <NetThumb edges={n.edges} />
                           </button>
                         ))}
                       </div>
@@ -479,36 +480,30 @@ function sectionHint(kind: SolidKind, pitch: number): string {
   return "拖动滑块观察截面如何变化。";
 }
 
-function NetThumb({ net }: { net: CubeNet }) {
-  const cols = net.faces.map((f) => f.col);
-  const rows = net.faces.map((f) => f.row);
-  const minC = Math.min(...cols);
-  const minR = Math.min(...rows);
-  const maxC = Math.max(...cols);
-  const maxR = Math.max(...rows);
-  const cell = 11;
-  const pad = 2;
-  const w = (maxC - minC + 1) * cell + pad * 2;
-  const h = (maxR - minR + 1) * cell + pad * 2;
+function NetThumb({ edges }: { edges: number[] }) {
+  const polys = useMemo(() => netThumbPolys(edges), [edges]);
+  const flat = polys.flat();
+  const xs = flat.map((p) => p[0]);
+  const ys = flat.map((p) => p[1]);
+  const minX = Math.min(...xs);
+  const maxX = Math.max(...xs);
+  const minY = Math.min(...ys);
+  const maxY = Math.max(...ys);
+  const pad = 0.08;
+  const w = maxX - minX + pad * 2;
+  const h = maxY - minY + pad * 2;
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} aria-hidden>
-      {net.faces.map((f) => {
-        const x = pad + (f.col - minC) * cell;
-        const y = pad + (f.row - minR) * cell;
-        return (
-          <rect
-            key={f.id}
-            x={x}
-            y={y}
-            width={cell - 1}
-            height={cell - 1}
-            rx={1.5}
-            fill="#e8f4f7"
-            stroke="#1a6b7a"
-            strokeWidth={1}
-          />
-        );
-      })}
+    <svg viewBox={`${minX - pad} ${-(maxY + pad)} ${w} ${h}`} aria-hidden>
+      {polys.map((poly, i) => (
+        <polygon
+          key={i}
+          points={poly.map(([x, y]) => `${x},${-y}`).join(" ")}
+          fill="#e8f4f7"
+          stroke="#1a6b7a"
+          strokeWidth={0.04}
+          strokeLinejoin="round"
+        />
+      ))}
     </svg>
   );
 }
@@ -521,12 +516,12 @@ function UnfoldPreview({
 }: {
   kind: SolidKind;
   fold: number;
-  net: CubeNet;
+  net: CubeNetSpec;
   scale: number;
 }) {
   const t = fold;
   if (kind === "cube") {
-    return <CubeUnfold net={net} progress={t} scale={scale} />;
+    return <CubeUnfold edges={net.edges} progress={t} scale={scale} />;
   }
 
   // 其它体：侧面绕底边翻平（边长不变的示意）
